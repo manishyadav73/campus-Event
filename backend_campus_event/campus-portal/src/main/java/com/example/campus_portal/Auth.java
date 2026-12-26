@@ -86,6 +86,12 @@ class Auth {
             throw new ResponseStatusException(BAD_REQUEST,"Password exceeds 72 bytes");
     }
 
+    @PostMapping("/auth/demo/{role}")
+    Session demo(@PathVariable String role) {
+        if(!Set.of("ADMIN","STUDENT").contains(role)) throw new ResponseStatusException(BAD_REQUEST);
+        return issue(accounts.save(new Account(UUID.randomUUID()+"@demo.invalid",null,role,true)));
+    }
+
     private Session issue(Account a) {
         var now=Instant.now();
         var claims=JwtClaimsSet.builder().subject(a.id.toString()).issuedAt(now).expiresAt(now.plusSeconds(3600))

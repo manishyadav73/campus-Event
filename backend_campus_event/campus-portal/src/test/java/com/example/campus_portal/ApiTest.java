@@ -47,4 +47,30 @@ class ApiTest {
         call("DELETE",path,a,"",204);
         call("GET",path,null,"",404);
     }
+    String demo(String role) throws Exception {
+        return field(call("POST","/auth/demo/"+role,null,"",200),"token");
+    }
+    @Test void registrationAndPrivacy() throws Exception {
+        String a=admin(),s=demo("STUDENT"),d=demo("ADMIN");
+        String path="/events/"+field(call("POST","/events",a,event,201),"id");
+        call("DELETE","/events/"+field(call("GET","/events",d,"",200),"id"),d,"",403);
+        call("PUT",path,d,event,403);
+        String code=field(call("POST",path+"/register",s,"",201),"code");
+        call("POST",path+"/register",s,"",409);
+        call("POST",path+"/register",demo("STUDENT"),"",409);
+        assertTrue(call("GET","/passes",s,"",200).contains(code));
+        assertFalse(call("GET","/passes",demo("STUDENT"),"",200).contains(code));
+        call("GET",path+"/attendees",s,"",403);
+        assertFalse(call("GET",path+"/attendees.csv",d,"",200).contains(code));
+        assertTrue(call("GET",path+"/attendees.csv",a,"",200).contains(code));
+        call("DELETE",path,a,"",204);
+    }
+    @Test void lastSeat() throws Exception {
+        String path="/events/"+field(call("POST","/events",admin(),event,201),"id")+"/register";
+        var results=new java.util.ArrayList<java.util.concurrent.CompletableFuture<HttpResponse<String>>>();
+        var students=java.util.List.of(demo("STUDENT"),demo("STUDENT"),demo("STUDENT"),demo("STUDENT"));
+        for(String token:students) results.add(client.sendAsync(HttpRequest.newBuilder(URI.create("http://localhost:"+port+path))
+            .header("Authorization","Bearer "+token).POST(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.ofString()));
+        assertEquals(java.util.List.of(201,409,409,409),results.stream().map(f->f.join().statusCode()).sorted().toList());
+    }
 }

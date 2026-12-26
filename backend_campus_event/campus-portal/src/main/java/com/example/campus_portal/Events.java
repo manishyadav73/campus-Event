@@ -54,7 +54,13 @@ interface Schedule extends JpaRepository<Event,Long> {
 @Transactional
 class Events {
     private final Schedule schedule;
-    Events(Schedule schedule) { this.schedule=schedule; }
+    private final Bookings bookings;
+    private final Accounts accounts;
+    Events(Schedule schedule,Bookings bookings,Accounts accounts) {
+        this.schedule=schedule;
+        this.bookings=bookings;
+        this.accounts=accounts;
+    }
 
     @GetMapping("/health") Map<String,String> health() {return Map.of("status","up");}
 
@@ -95,6 +101,53 @@ class Events {
 
     @DeleteMapping("/events/{id}") @ResponseStatus(NO_CONTENT)
     void delete(@PathVariable Long id,@AuthenticationPrincipal Jwt jwt) {
-        schedule.delete(find(id,jwt,true));
+        var e=find(id,jwt,true);
+        bookings.deleteByEventId(id);
+        schedule.delete(e);
+    }
+
+    record Pass(UUID code,Event event) {}
+    record Guest(String email,String code) {}
+
+    @PostMapping("/events/{id}/register") @ResponseStatus(CREATED)
+    Pass register(@PathVariable Long id,@AuthenticationPrincipal Jwt jwt) {
+        // Serialize all changes to this departure, including capacity edits and deletion.
+        Event e=schedule.locked(id).filter(x -> x.demoOwner==null)
+            .orElseThrow(() -> new ResponseStatusException(NOT_FOUND,"Event not found"));
+        Long student=Long.valueOf(jwt.getSubject());
+        if(!e.eventDate.isAfter(LocalDateTime.now(ZoneId.of("Asia/Kolkata"))))
+            throw new ResponseStatusException(CONFLICT,"This event has departed");
+        if(bookings.existsByEventIdAndStudentId(id,student))
+            throw new ResponseStatusException(CONFLICT,"Already registered");
+        if(e.booked>=e.capacity) throw new ResponseStatusException(CONFLICT,"No seats remaining");
+        var b=bookings.save(new Booking(e,accounts.getReferenceById(student)));
+        e.booked++;
+        return new Pass(b.code,e);
+    }
+
+    @GetMapping("/passes")
+    List<Pass> passes(@AuthenticationPrincipal Jwt jwt) {
+        return bookings.findByStudentIdOrderByEventEventDate(Long.valueOf(jwt.getSubject()))
+            .stream().map(b -> new Pass(b.code,b.event)).toList();
+    }
+
+    @GetMapping("/events/{id}/attendees")
+    List<Guest> attendees(@PathVariable Long id,@AuthenticationPrincipal Jwt jwt) {
+        find(id,jwt,false);
+        boolean demo=Boolean.TRUE.equals(jwt.getClaim("demo"));
+        return bookings.findByEventId(id).stream().map(b -> demo
+            ? new Guest("Student "+b.student.id,"Hidden")
+            : new Guest(b.student.email,b.code.toString())).toList();
+    }
+
+    @GetMapping(value="/events/{id}/attendees.csv",produces="text/csv")
+    String csv(@PathVariable Long id,@AuthenticationPrincipal Jwt jwt) {
+        var out=new StringBuilder("Student,Pass\r\n");
+        for(var g:attendees(id,jwt)) {
+            String name=g.email().replaceAll("[\\r\\n\\t]"," ").replace("\"","\"\"");
+            if(name.stripLeading().matches("^[=+@-].*")) name="'"+name;
+            out.append("\"").append(name).append("\",").append(g.code()).append("\r\n");
+        }
+        return out.toString();
     }
 }
