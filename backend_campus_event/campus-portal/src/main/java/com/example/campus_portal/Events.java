@@ -57,19 +57,30 @@ class Events {
     private final Schedule schedule;
     private final Bookings bookings;
     private final Accounts accounts;
-    Events(Schedule schedule,Bookings bookings,Accounts accounts) {
+    private final org.springframework.boot.availability.ApplicationAvailability readiness;
+    Events(Schedule schedule,Bookings bookings,Accounts accounts,org.springframework.boot.availability.ApplicationAvailability readiness) {
+        this.readiness=readiness;
         this.schedule=schedule;
         this.bookings=bookings;
         this.accounts=accounts;
     }
 
-    @GetMapping("/health") Map<String,String> health() {return Map.of("status","up");}
+    @GetMapping("/health") Map<String,String> health() {
+        ready();
+        return Map.of("status","up");
+    }
+
+    private void ready() {
+        if(readiness.getReadinessState()!=org.springframework.boot.availability.ReadinessState.ACCEPTING_TRAFFIC)
+            throw new ResponseStatusException(SERVICE_UNAVAILABLE,"Timetable starting");
+    }
 
     private Long owner(Jwt jwt) {
         return jwt!=null && Boolean.TRUE.equals(jwt.getClaim("demo")) ? Long.valueOf(jwt.getSubject()) : -1L;
     }
 
     @GetMapping("/events") List<Event> all(@AuthenticationPrincipal Jwt jwt) {
+        ready();
         return schedule.findByDemoOwnerIsNullOrDemoOwnerOrderByEventDate(owner(jwt));
     }
 
