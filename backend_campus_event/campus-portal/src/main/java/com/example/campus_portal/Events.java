@@ -30,6 +30,7 @@ class Event {
     public int capacity, booked;
     public boolean seed;
     @com.fasterxml.jackson.annotation.JsonIgnore Long demoOwner;
+    public boolean isEditable() {return demoOwner!=null;}
 
     void apply(EventInput i) {
         if(i.capacity()<booked) throw new ResponseStatusException(CONFLICT,"Capacity below registrations");

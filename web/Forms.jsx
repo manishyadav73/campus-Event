@@ -33,5 +33,5 @@ export function Login({done}){
  <label>Password<input type="password" name="password" minLength="8" required/></label>
  <button disabled={busy}>{signup?'Create account':'Log in'}</button></form>
  <button onClick={()=>toggle(!signup)}>{signup?'Already registered? Sign in':'Create student account'}</button>
- <p role="alert">{error}</p></section>
+ <div className="demos"><button disabled={busy} onClick={()=>submit("demo/STUDENT")}>Try as Student</button><button disabled={busy} onClick={()=>submit("demo/ADMIN")}>Try as Admin</button></div><p role="alert">{busy?"Train arriving…":error}</p></section>
 }
