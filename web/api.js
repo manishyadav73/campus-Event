@@ -9,7 +9,7 @@ export async function api(path, method = "GET", body) {
       ...(body && { "Content-Type": "application/json" }),
     },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(90000),
+    signal: AbortSignal.timeout(180000),
   });
   if (r.status === 204) return;
   if (r.ok && path.endsWith(".csv")) return r.blob();
