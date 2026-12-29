@@ -1,0 +1,28 @@
+{
+  "name": "web",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test",
+    "build": "vite build",
+    "dev": "vite"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^6.0.0",
+    "@fontsource/dm-sans": "^6.0.0",
+    "@fontsource/ibm-plex-mono": "^6.0.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "framer-motion": "^12.43.0",
+    "gsap": "^3.15.1",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "vite": "^7.3.8"
+  }
+}

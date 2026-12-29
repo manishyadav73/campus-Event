@@ -1,0 +1,10 @@
+.env*
+!.env.example
+.idea/
+*.iml
+node_modules/
+dist/
+target/
+*.log
+.vercel/
+.attach_pid*
